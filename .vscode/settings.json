@@ -1,5 +1,17 @@
 {
+    // Interpreter: the uv-managed project venv (created by `uv sync` from pyproject.toml / uv.lock)
     "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
     "python.terminal.activateEnvironment": true,
-    "jupyter.notebookFileRoot": "${workspaceFolder}"
+
+    // Python Environments extension: use the venv manager and let it install packages via uv
+    "python-envs.defaultEnvManager": "ms-python.python:venv",
+    "python-envs.alwaysUseUv": true,
+
+    // Jupyter: run notebooks from the repo root
+    "jupyter.notebookFileRoot": "${workspaceFolder}",
+
+    "files.exclude": {
+        "**/__pycache__": true,
+        "**/.ipynb_checkpoints": true
+    }
 }
