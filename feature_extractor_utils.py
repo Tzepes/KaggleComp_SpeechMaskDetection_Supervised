@@ -167,7 +167,6 @@ def mel_filter_bank(sample_rate, NFFT, num_filters=40, frames_pow_spect=None):
     fft_bin = np.floor((NFFT + 1 ) * hertz_value / sample_rate) # Convert each frequency to the nearest FFT bin
 
     fbank_matrix = np.zeros((num_filters, int(np.floor(NFFT / 2 + 1))))
-    fbank_matrix
 
     # For filter m (m = 1 … 40)
     # l - left = m - 1
@@ -200,7 +199,7 @@ def delta_coefficient(mfcc, N=2):
     delta_mfcc = np.zeros((num_frames, num_coefficients))
 
     denominator_n = 2 * sum(n**2 for n in range(1, N + 1))  # denominator for normalization
-    print(f"denominator_n: {denominator_n}")
+
     for t in range(num_frames):
         numerator = 0
         centre = t + N  # frame t's position in the padded array
@@ -212,7 +211,7 @@ def delta_coefficient(mfcc, N=2):
     
     return delta_mfcc
 
-def extract_mfcc(signal, paths_list, sample_rate, NFFT, pre_emp_alpha ,num_filters=26, num_coeffs=13, frame_size=0.025, frame_stride=0.01):
+def extract_mfcc(signal=None, sample_rate=None, NFFT=None, pre_emp_alpha=None, num_filters=26, num_coeffs=13, frame_size=0.025, frame_stride=0.01):
     """
     Extract MFCC features from an audio signal.
     
@@ -228,8 +227,6 @@ def extract_mfcc(signal, paths_list, sample_rate, NFFT, pre_emp_alpha ,num_filte
     - mfccs: A numpy array of shape (num_frames, num_coeffs) containing the MFCC features.
     """
 
-    # Run the kaggle_data_download.py script to download the data from Kaggle and have path of data
-    path = paths_list[0]
 
     signal = np.array(signal)
 
@@ -258,4 +255,41 @@ def extract_mfcc(signal, paths_list, sample_rate, NFFT, pre_emp_alpha ,num_filte
     delta_deltas_mfcc = delta_coefficient(delta_mfccs_c0, N=2)
 
     concatenated_features = np.concatenate((mfccs_c0, delta_mfccs_c0, delta_deltas_mfcc), axis=1)
+
+    # return all listed features which will be appended to an (N, 98, 39) array
     
+    return log_mel_spect, mfccs_c0, delta_mfccs_c0, delta_deltas_mfcc, concatenated_features
+
+def extract_functionals(signal=None):
+    """
+    Extract functional features from the audio signal.
+    Per entered signal, we compute 9 statistics:
+    - mean, standard deviation, min, max 
+    - the three quartiles (25th, 50th, 75th percentiles)
+    - skewness and kurtosis
+
+    This gives 9 * 39(columns of signal) = 351 features per signal.
+    
+    Returns:
+    - functionals: The stacked statistics of the MFFCS in a (N, 351) shape
+    """
+    #axis will be 1 because thats the axis of time
+    signal_mean = np.mean(signal, axis=1)
+    signal_std = np.std(signal, axis=1)
+    signal_min = np.min(signal, axis=1)
+    signal_max = np.max(signal, axis=1)
+
+    signal_q1 = np.percentile(signal, 25, axis=1)
+    signal_q2 = np.percentile(signal, 50, axis=1)
+    signal_q3 = np.percentile(signal, 75, axis=1)
+    signal_skewness = scipy.stats.skew(signal, axis=1)
+    signal_kurtosis = scipy.stats.kurtosis(signal, axis=1)
+
+    stacked_stats = np.column_stack((signal_mean, signal_std, signal_min, signal_max, signal_q1, signal_q2, signal_q3, signal_skewness, signal_kurtosis))
+
+    #Check for NaN values in the stacked_stats array
+    if np.isnan(stacked_stats).any():
+        print("Warning: NaN values found in the stacked_stats array. Replacing NaN with 0.")
+        stacked_stats = np.nan_to_num(stacked_stats)
+    
+    return stacked_stats
