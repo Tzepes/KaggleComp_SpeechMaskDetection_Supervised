@@ -10,7 +10,7 @@ import os
 
 import math
 
-from kaggle_data_downloader import get_kaggle_data_path
+from data_pipeline.kaggle_data_downloader import get_kaggle_data_path
 
 def pre_emphasis(signal, alpha=0.97):
     """
